@@ -1,15 +1,19 @@
 import re
-import boto3
-from botocore.exceptions import ClientError
 from config import AWS_ALLOWED_INSTANCE_TYPES
 from validators.policy_validator import PolicyValidator
-
 
 class EC2Adapter:
     def __init__(self, region_name: str):
         self.region_name = region_name
+        try:
+            import boto3
+        except ImportError as exc:
+            raise ImportError(
+                "boto3 is required for EC2Adapter. Install boto3 or set AWS_SIMULATE=true to use MockEC2Adapter."
+            ) from exc
         self.ec2_client = boto3.client("ec2", region_name=region_name)
         self.policy_validator = PolicyValidator()
+
 
     def _safe_instance_id(self, instance_id: str):
         if not re.fullmatch(r"i-[0-9a-fA-F]{8,17}", instance_id):
@@ -40,6 +44,13 @@ class EC2Adapter:
         }
 
     def _execute(self, operation, **kwargs):
+        try:
+            from botocore.exceptions import ClientError
+        except ImportError as exc:
+            raise ImportError(
+                "botocore is required for EC2Adapter error handling. Install boto3/botocore or use AWS_SIMULATE=true."
+            ) from exc
+
         try:
             return operation(**kwargs)
         except ClientError as error:
@@ -150,3 +161,43 @@ class EC2Adapter:
                 f"Tipo de instancia no permitido: {instance_type}. "
                 f"Use uno de: {', '.join(AWS_ALLOWED_INSTANCE_TYPES)}"
             )
+
+    def start_instance(self, instance_id: str, dry_run: bool = False):
+        self.policy_validator.assert_action_allowed("ec2", "start_instance")
+        self._safe_instance_id(instance_id)
+
+        response = self._execute(
+            self.ec2_client.start_instances,
+            InstanceIds=[instance_id],
+            DryRun=dry_run,
+        )
+        starting = response.get("StartingInstances", [])
+        if not starting:
+            return response
+        transition = starting[0]
+        return {
+            "instance_id": transition.get("InstanceId"),
+            "previous_state": transition.get("PreviousState", {}).get("Name"),
+            "current_state": transition.get("CurrentState", {}).get("Name"),
+        }
+    
+    def stop_instance(self, instance_id: str, dry_run: bool = False):
+        self.policy_validator.assert_action_allowed("ec2", "stop_instance")
+        self._safe_instance_id(instance_id)
+
+        response = self._execute(
+            self.ec2_client.stop_instances,
+            InstanceIds=[instance_id],
+            DryRun=dry_run,
+        )
+        stopping = response.get("StoppingInstances", [])
+        if not stopping:
+            return response
+        transition = stopping[0]
+        return {
+            "instance_id": transition.get("InstanceId"),
+            "previous_state": transition.get("PreviousState", {}).get("Name"),
+            "current_state": transition.get("CurrentState", {}).get("Name"),
+        }
+    
+    

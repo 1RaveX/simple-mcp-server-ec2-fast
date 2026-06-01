@@ -16,6 +16,7 @@ class AWSService:
     def list_instances(self, filters: list[dict] | None = None, max_results: int = 100):
         return self.ec2_adapter.list_instances(filters=filters, max_results=max_results)
 
+
     def create_instance(
         self,
         name: str,
@@ -37,6 +38,12 @@ class AWSService:
             extra_tags=extra_tags,
             dry_run=dry_run,
         )
+    
+    def start_instance(self, instance_id: str, dry_run: bool = False):
+        return self.ec2_adapter.start_instance(instance_id, dry_run=dry_run)
+
+    def stop_instance(self, instance_id: str, dry_run: bool = False):
+        return self.ec2_adapter.stop_instance(instance_id, dry_run=dry_run)
 
     def terminate_instance(self, instance_id: str, dry_run: bool = False):
         return self.ec2_adapter.terminate_instance(instance_id, dry_run=dry_run)

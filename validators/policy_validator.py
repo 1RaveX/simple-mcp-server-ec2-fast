@@ -1,9 +1,5 @@
 from config import load_policies
-
-
-class PolicyValidationError(Exception):
-    pass
-
+from exceptions.validation.excepton_validation import PolicyNotFoundError, ActionNotAllowedError, PolicyValidationError
 
 class PolicyValidator:
     def __init__(self, policies=None):
@@ -15,8 +11,12 @@ class PolicyValidator:
     def assert_action_allowed(self, service: str, operation: str):
         policy = self.get_policy(service, operation)
         if not policy:
-            raise PolicyValidationError(
+            raise PolicyNotFoundError(
                 f"No hay una policy definida para {service}.{operation}."
+            )
+        if "Action" not in policy:
+            raise ActionNotAllowedError(
+                f"La policy de {service}.{operation} no permite la acción solicitada."
             )
         if "Action" not in policy:
             raise PolicyValidationError(

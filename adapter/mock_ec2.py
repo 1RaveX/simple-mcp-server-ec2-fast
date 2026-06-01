@@ -131,3 +131,39 @@ class MockEC2Adapter:
             "previous_state": previous_state,
             "current_state": "terminated",
         }
+
+    def stop_instance(self, instance_id: str, dry_run: bool = False) -> dict[str, Any]:
+        self.policy_validator.assert_action_allowed("ec2", "stop_instance")
+        self._safe_instance_id(instance_id)
+
+        instance = self._instances.get(instance_id)
+        if not instance:
+            return {"instance_id": instance_id, "error": "Instance not found."}
+
+        previous_state = instance.get("state")
+        instance["state"] = "stopped"
+        instance["dry_run"] = dry_run
+        self._save_state()
+        return {
+            "instance_id": instance_id,
+            "previous_state": previous_state,
+            "current_state": "stopped",
+        }
+    
+    def start_instance(self, instance_id: str, dry_run: bool = False) -> dict[str, Any]:
+        self.policy_validator.assert_action_allowed("ec2", "start_instance")
+        self._safe_instance_id(instance_id)
+
+        instance = self._instances.get(instance_id)
+        if not instance:
+            return {"instance_id": instance_id, "error": "Instance not found."}
+
+        previous_state = instance.get("state")
+        instance["state"] = "running"
+        instance["dry_run"] = dry_run
+        self._save_state()
+        return {
+            "instance_id": instance_id,
+            "previous_state": previous_state,
+            "current_state": "running",
+        }

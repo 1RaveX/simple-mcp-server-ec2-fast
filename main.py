@@ -1,6 +1,13 @@
 from typing import Optional
 
-from config import AWS_DEFAULT_AMI, AWS_REGION
+from config import (
+    AWS_DEFAULT_AMI,
+    AWS_DEFAULT_INSTANCE_TYPE,
+    AWS_DEFAULT_KEY_NAME,
+    AWS_DEFAULT_SECURITY_GROUP,
+    AWS_DEFAULT_SUBNET_ID,
+    AWS_REGION,
+)
 from fastmcp import FastMCP
 from services.ai_service import AIService
 from services.aws_service import AWSService
@@ -23,13 +30,20 @@ def _format_ai_response(action: str, payload: dict, result: dict) -> dict:
 @mcp.tool
 def create_ec2(
     name: str,
-    instance_type: str = "t3.micro",
+    instance_type: str | None = None,
     image_id: Optional[str] = None,
     key_name: Optional[str] = None,
     security_group_ids: Optional[list[str]] = None,
     subnet_id: Optional[str] = None,
 ):
+    instance_type = instance_type or AWS_DEFAULT_INSTANCE_TYPE
     image_id = image_id or AWS_DEFAULT_AMI
+    key_name = key_name or (AWS_DEFAULT_KEY_NAME or None)
+    subnet_id = subnet_id or (AWS_DEFAULT_SUBNET_ID or None)
+
+    if not security_group_ids and AWS_DEFAULT_SECURITY_GROUP:
+        security_group_ids = [AWS_DEFAULT_SECURITY_GROUP]
+
     if not image_id:
         raise ValueError(
             "Debe definir AWS_DEFAULT_AMI en el entorno o pasar image_id al crear la instancia."
