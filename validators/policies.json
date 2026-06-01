@@ -1,0 +1,28 @@
+{
+    "ec2": {
+        "create_instance": {
+            "Action": [
+                "ec2:RunInstances",
+                "ec2:CreateTags"
+            ],
+            "Resource": [
+                "arn:aws:ec2:${Region}:${Account}:instance/*",
+                "arn:aws:ec2:${Region}:${Account}:image/*",
+                "arn:aws:ec2:${Region}:${Account}:key-pair/*",
+                "arn:aws:ec2:${Region}:${Account}:network-interface/*"
+            ]
+        },
+        "list_instances": {
+            "Action": "ec2:DescribeInstances",
+            "Resource": "*"
+        },
+        "describe_instances": {
+            "Action": "ec2:DescribeInstances",
+            "Resource": "*"
+        },
+        "terminate_instance": {
+            "Action": "ec2:TerminateInstances",
+            "Resource": "arn:aws:ec2:${Region}:${Account}:instance/*"
+        }
+    }
+}
